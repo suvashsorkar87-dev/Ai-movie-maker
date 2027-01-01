@@ -69,9 +69,25 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
+      - name: Check required config files
+        shell: bash
+        run: |
+          MISSING=0
+          for f in "app/google-services.json" "app/src/main/res/values/firebase_applet_config.xml"; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Missing required file in repo: $f"
+              echo "- Missing required file: \`$f\`" >> "$GITHUB_STEP_SUMMARY"
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -eq 1 ]; then
+            exit 1
+          fi
+
       - name: Build Debug APK
         shell: bash
         run: |
+          set -o pipefail
           echo "JAVA_HOME=${JAVA_HOME}"
           echo "ANDROID_HOME=${ANDROID_HOME}"
           which gradle
@@ -81,7 +97,28 @@ jobs:
             --no-configuration-cache \
             --stacktrace \
             -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" \
-            -Dorg.gradle.workers.max=2
+            -Dorg.gradle.workers.max=2 2>&1 | tee build.log
+
+      - name: Show error summary on failure
+        if: failure()
+        shell: bash
+        run: |
+          echo "### Build Error Diagnostics" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Installed SDK platforms:**" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$(ls "${ANDROID_HOME}/platforms" 2>/dev/null | tr '\n' ' ' || echo 'none')\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f build.log ]; then
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            grep -E "FAILURE:|What went wrong:|Execution failed for task|Could not|Unresolved reference|e: |ERROR:|OutOfMemory|Exception" build.log | tail -n 30 >> "$GITHUB_STEP_SUMMARY" || true
+            echo "--- TAIL ---" >> "$GITHUB_STEP_SUMMARY"
+            tail -n 40 build.log >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            FIRST_ERR="$(grep -m 1 -E "What went wrong:|Unresolved reference|e: |Could not resolve|Execution failed for task|OutOfMemory" build.log || true)"
+            if [ -n "$FIRST_ERR" ]; then
+              echo "::error::${FIRST_ERR}"
+            fi
+          else
+            echo "build.log was not created (failed before Gradle build step)." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Prepare APK and release metadata
         id: meta
