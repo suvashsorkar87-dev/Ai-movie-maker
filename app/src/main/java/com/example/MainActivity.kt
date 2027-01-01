@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
         // Configure Firebase App Check with launch intent BEFORE Compose UI / ViewModels
         configureAppCheck(this, intent)
 
-        enableEdgeToEdge()
+        runCatching { enableEdgeToEdge() }
         setContent {
             AiMovieMakerTheme {
                 Surface(
@@ -160,7 +160,9 @@ private fun AuthenticatedStudioShell(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) {
+        runCatching { CredentialManager.create(context) }.getOrNull()
+    }
 
     val viewModel: StudioViewModel = viewModel(
         key = currentUserId,
@@ -341,7 +343,7 @@ private fun AuthenticatedStudioShell(
                                 onTestConnection = viewModel::testBackendConnection,
                                 onTestVoice = viewModel::testVoice,
                                 onSignOut = {
-                                    signOutUser(credentialManager, scope)
+                                    credentialManager?.let { signOutUser(it, scope) }
                                 },
                             )
                         }
