@@ -69,18 +69,26 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
-      - name: Check required config files
+      - name: Configure optional Firebase config
         shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: "${{ secrets.GOOGLE_SERVICES_JSON }}"
         run: |
-          MISSING=0
-          for f in "app/google-services.json" "app/src/main/res/values/firebase_applet_config.xml"; do
-            if [ ! -f "$f" ]; then
-              echo "::error::Missing required file in repo: $f"
-              echo "- Missing required file: \`$f\`" >> "$GITHUB_STEP_SUMMARY"
-              MISSING=1
+          if [ ! -f "app/google-services.json" ] && [ -n "${GOOGLE_SERVICES_JSON}" ]; then
+            if printf '%s' "${GOOGLE_SERVICES_JSON}" | grep -q '"project_info"'; then
+              printf '%s' "${GOOGLE_SERVICES_JSON}" > app/google-services.json
+            else
+              printf '%s' "${GOOGLE_SERVICES_JSON}" | tr -d '\r\n' | base64 -d > app/google-services.json || rm -f app/google-services.json
             fi
-          done
-          if [ "$MISSING" -eq 1 ]; then
+          fi
+          if [ -f "app/google-services.json" ]; then
+            echo "app/google-services.json present."
+          else
+            echo "::warning::app/google-services.json is missing; building APK without Firebase Auth/Firestore config. Add GitHub secret GOOGLE_SERVICES_JSON to enable Firebase in release builds."
+            echo "- Warning: \`app/google-services.json\` not found in repo or secrets. Built APK without Firebase client config." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ ! -f "app/src/main/res/values/firebase_applet_config.xml" ]; then
+            echo "::error::Missing required file in repo: app/src/main/res/values/firebase_applet_config.xml"
             exit 1
           fi
 
