@@ -1,9 +1,12 @@
-name: Build APK & Publish Release
+name: Build APK and Release
 
 on:
   push:
-    branches: [ main, master ]
-    tags: [ "v*" ]
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:
@@ -23,24 +26,63 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses and preinstall SDK 37
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" || sdkmanager "platforms;android-37.0" "build-tools;37.0.0" || true
+
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Ensure debug keystore exists for CI build
+        shell: bash
         run: |
           if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v -keystore debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Ensure gradlew is executable
+        shell: bash
+        run: |
+          if [ -f gradlew ]; then
+            chmod +x gradlew
           fi
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug
-
-      - name: Prepare APK artifact
+        shell: bash
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk ai-movie-maker-debug.apk
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          else
+            gradle :app:assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Prepare APK and release metadata
+        id: meta
+        shell: bash
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK_PATH"
+          cp "$APK_PATH" ai-movie-maker-debug.apk
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="$GITHUB_REF_NAME"
+            TITLE="AI Movie Maker $GITHUB_REF_NAME"
+          else
+            TAG="build-${GITHUB_RUN_NUMBER}"
+            TITLE="AI Movie Maker Build ${GITHUB_RUN_NUMBER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "title=${TITLE}" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -51,9 +93,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
-          name: AI Movie Maker ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('Build #{0}', github.run_number) }}
-          body: Automated Android APK build for AI Movie Maker.
+          tag_name: "${{ steps.meta.outputs.tag }}"
+          name: "${{ steps.meta.outputs.title }}"
+          body: "Automated Android APK build for AI Movie Maker."
           files: ai-movie-maker-debug.apk
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
