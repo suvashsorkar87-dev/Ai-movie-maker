@@ -69,6 +69,7 @@ import com.example.ui.studio.SettingsScreen
 import com.example.ui.studio.StudioViewModel
 import com.example.ui.theme.AiMovieMakerTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
@@ -118,12 +119,28 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppRoot(auth: FirebaseAuth = Firebase.auth) {
+private fun AppRoot() {
+    val context = LocalContext.current
+    val auth = remember(context) {
+        try {
+            val initialized = FirebaseApp.getApps(context).isNotEmpty() ||
+                FirebaseApp.initializeApp(context) != null
+            if (initialized) Firebase.auth else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    if (auth == null) {
+        AuthScreen(onAuthSuccess = {}, firebaseConfigured = false)
+        return
+    }
+
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
     val user = currentUser
 
     if (user == null) {
-        AuthScreen(onAuthSuccess = {})
+        AuthScreen(onAuthSuccess = {}, firebaseConfigured = true)
     } else {
         key(user.uid) {
             AuthenticatedStudioShell(
