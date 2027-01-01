@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path
+        name="movie_exports"
+        path="exports/" />
+    <files-path
+        name="scene_media"
+        path="projects/" />
+    <cache-path
+        name="temp_share"
+        path="share/" />
+</paths>

@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "MovieProject": {
+      "title": "MovieProject",
+      "description": "A user-authored long-form AI movie project (5 or 10 minutes).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "prompt": { "type": "string" },
+        "mode": { "type": "string", "enum": ["TEXT_TO_VIDEO", "IMAGE_TO_VIDEO", "STORY_TO_MOVIE"] },
+        "style": { "type": "string", "enum": ["REALISTIC", "CARTOON_3D", "ANIME", "HORROR_ACTION"] },
+        "durationMinutes": { "type": "integer" },
+        "quality": { "type": "string", "enum": ["720p", "1080p", "4K"] },
+        "language": { "type": "string", "enum": ["ENGLISH", "BENGALI", "BILINGUAL"] },
+        "providerId": { "type": "string", "enum": ["GEMINI_STUDIO_LOCAL", "FASTAPI_SELF_HOSTED", "REPLICATE_GATEWAY"] },
+        "status": { "type": "string", "enum": ["DRAFT", "SCRIPTING", "KEYFRAMING", "QUEUED", "RENDERING", "COMPLETED", "FAILED"] },
+        "progressPercent": { "type": "integer" },
+        "sceneCount": { "type": "integer" },
+        "charactersSummary": { "type": "string" },
+        "musicStyle": { "type": "string" },
+        "locationBible": { "type": "string" },
+        "colorPalette": { "type": "string" },
+        "referenceImagePath": { "type": "string" },
+        "exportedMp4Path": { "type": "string" },
+        "remoteJobId": { "type": "string" },
+        "remoteVideoUrl": { "type": "string" },
+        "quotaNote": { "type": "string" },
+        "srtEnglish": { "type": "string" },
+        "srtBengali": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "prompt", "mode", "style", "durationMinutes", "quality", "language", "providerId", "status", "progressPercent", "sceneCount", "createdAt", "updatedAt"]
+    },
+    "MovieScene": {
+      "title": "MovieScene",
+      "description": "Individual scene chapter inside a movie project with narration and visual prompts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "sceneIndex": { "type": "integer" },
+        "chapterTitle": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "visualPrompt": { "type": "string" },
+        "cameraMovement": { "type": "string" },
+        "transitionType": { "type": "string" },
+        "narrationEn": { "type": "string" },
+        "narrationBn": { "type": "string" },
+        "subtitleText": { "type": "string" },
+        "characterIds": { "type": "array" },
+        "location": { "type": "string" },
+        "mood": { "type": "string" },
+        "keyframePath": { "type": "string" },
+        "remoteClipUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "GENERATING", "READY", "ERROR"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "projectId", "sceneIndex", "chapterTitle", "durationSeconds", "visualPrompt", "cameraMovement", "transitionType", "narrationEn", "narrationBn", "subtitleText", "location", "mood", "status", "createdAt", "updatedAt"]
+    },
+    "QueueJob": {
+      "title": "QueueJob",
+      "description": "Persistent generation queue entry for local or FastAPI GPU worker jobs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectTitle": { "type": "string" },
+        "providerId": { "type": "string", "enum": ["GEMINI_STUDIO_LOCAL", "FASTAPI_SELF_HOSTED", "REPLICATE_GATEWAY"] },
+        "stage": { "type": "string" },
+        "status": { "type": "string", "enum": ["QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"] },
+        "progressPercent": { "type": "integer" },
+        "quality": { "type": "string", "enum": ["720p", "1080p", "4K"] },
+        "durationMinutes": { "type": "integer" },
+        "remoteJobId": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "quotaMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "projectId", "projectTitle", "providerId", "stage", "status", "progressPercent", "quality", "durationMinutes", "createdAt", "updatedAt"]
+    },
+    "StudioPreferences": {
+      "title": "StudioPreferences",
+      "description": "Per-user AI provider and rendering preferences (secrets remain local-only).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "defaultProvider": { "type": "string", "enum": ["GEMINI_STUDIO_LOCAL", "FASTAPI_SELF_HOSTED", "REPLICATE_GATEWAY"] },
+        "backendBaseUrl": { "type": "string" },
+        "defaultLanguage": { "type": "string", "enum": ["ENGLISH", "BENGALI", "BILINGUAL"] },
+        "defaultQuality": { "type": "string", "enum": ["720p", "1080p", "4K"] },
+        "defaultDuration": { "type": "integer" },
+        "autoSubtitles": { "type": "boolean" },
+        "enableMusicBed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "defaultProvider", "defaultLanguage", "defaultQuality", "defaultDuration", "autoSubtitles", "enableMusicBed", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/MovieProject" },
+      "description": "User-isolated movie projects."
+    },
+    "/users/{userId}/projects/{projectId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/MovieScene" },
+      "description": "User-isolated storyboard scenes inside a project."
+    },
+    "/users/{userId}/queue/{jobId}": {
+      "schema": { "$ref": "#/entities/QueueJob" },
+      "description": "User-isolated video generation queue jobs."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StudioPreferences" },
+      "description": "User-isolated studio preferences."
+    }
+  }
+}

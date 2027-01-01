@@ -1,0 +1,6 @@
+{
+  "name": "AI Movie Maker",
+  "description": "Long-form 5–10 minute AI video production studio with Gemini story breakdown, character consistency bibles, Bengali & English narration, subtitles, keyframe generation, on-device MP4 export, and configurable FastAPI GPU worker integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
